@@ -15,18 +15,15 @@ export default function Home() {
   const [allExpanded, setAllExpanded] = useState<boolean>(false);
   const tickerListRef = useRef<TickerListRef>(null);
 
-  // Load tickers from localStorage on mount
   useEffect(() => {
     const savedTickers = getWatchlist();
     setTickers(savedTickers);
   }, []);
 
-  // Reset allExpanded state when tickers change
   useEffect(() => {
     setAllExpanded(false);
   }, [tickers.length]);
 
-  // Fetch data for all tickers
   useEffect(() => {
     if (tickers.length === 0) {
       setTickerData(new Map());
@@ -70,16 +67,13 @@ export default function Home() {
   }, [tickers]);
 
   const handleAddTicker = async (symbol: string) => {
-    // Check if already exists
     if (tickers.includes(symbol.toUpperCase())) {
       throw new Error("Ticker already in watchlist");
     }
 
-    // Add to list
     const updated = addTicker(symbol);
     setTickers(updated);
 
-    // Fetch data for new ticker
     setLoadingTickers((prev) => new Set(prev).add(symbol));
     try {
       const response = await fetch(`/api/ticker/${symbol}`);
@@ -105,7 +99,6 @@ export default function Home() {
         next.set(symbol, error instanceof Error ? error.message : "Unknown error");
         return next;
       });
-      // Remove ticker if fetch failed
       const updated = removeTicker(symbol);
       setTickers(updated);
       throw error;

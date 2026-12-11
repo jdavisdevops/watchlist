@@ -1,7 +1,7 @@
 export interface InsiderTransactionData {
   netBuying: number;
   transactionCount: number;
-  executiveBuying: number; // Weighted buying by executives
+  executiveBuying: number;
   clusterDetected: boolean;
 }
 
@@ -23,14 +23,13 @@ export interface TickerData {
   cashRunwayMonths: number | null;
   sharesOutstanding: number | null;
   dilutionYoY: number | null;
-  insiderBuyNet90d: number | null; // Keep for backward compatibility
-  insiderTransactionData: InsiderTransactionData | null; // New detailed data
+  insiderBuyNet90d: number | null;
+  insiderTransactionData: InsiderTransactionData | null;
   flags: string[];
   dataQuality: DataQuality;
-  dataQualityMessage?: string; // Optional explanation
+  dataQualityMessage?: string;
   lastUpdated: string;
   
-  // Price & Trading Data
   regularMarketPrice: number | null;
   previousClose: number | null;
   dayHigh: number | null;
@@ -40,14 +39,12 @@ export interface TickerData {
   volume: number | null;
   averageVolume: number | null;
   
-  // Analyst Data
   targetHighPrice: number | null;
   targetLowPrice: number | null;
   targetMeanPrice: number | null;
   recommendationMean: number | null;
   numberOfAnalystOpinions: number | null;
   
-  // Earnings Estimates
   earningsAverage: number | null;
   earningsLow: number | null;
   earningsHigh: number | null;
@@ -55,7 +52,6 @@ export interface TickerData {
   revenueLow: number | null;
   revenueHigh: number | null;
   
-  // Additional Context
   currency: string | null;
   exchange: string | null;
 }

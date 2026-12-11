@@ -2,12 +2,10 @@ import YahooFinance from 'yahoo-finance2';
 
 const yahooFinance = new YahooFinance();
 
-// Get ticker(s) from command line arguments or use default
 const TICKERS = process.argv.slice(2).length > 0 
   ? process.argv.slice(2).map(t => t.toUpperCase().trim())
   : ['FRMI'];
 
-// Target fields we want to extract for IPO stocks
 const TARGET_FIELDS = [
   'marketCap',
   'floatShares',
@@ -35,7 +33,6 @@ const TARGET_FIELDS = [
   'insiderTransactions',
 ];
 
-// Test results structure
 interface TestResult {
   method: string;
   success: boolean;
@@ -44,11 +41,10 @@ interface TestResult {
   errorType?: string;
   fieldsFound: string[];
   executionTime: number;
-  fieldCoverage?: number; // Percentage of target fields found
-  completenessScore?: number; // Overall completeness score (0-100)
+  fieldCoverage?: number;
+  completenessScore?: number;
 }
 
-// Helper to extract field names from nested objects
 function extractFields(obj: any, prefix = ''): string[] {
   const fields: string[] = [];
   
@@ -76,12 +72,10 @@ function extractFields(obj: any, prefix = ''): string[] {
   return fields;
 }
 
-// Calculate field coverage score
 function calculateFieldCoverage(fieldsFound: string[]): number {
   if (TARGET_FIELDS.length === 0) return 0;
   
   const foundCount = TARGET_FIELDS.filter(targetField => {
-    // Check if any found field matches the target (case-insensitive, partial match)
     return fieldsFound.some(found => {
       const foundLower = found.toLowerCase();
       const targetLower = targetField.toLowerCase();
@@ -94,7 +88,6 @@ function calculateFieldCoverage(fieldsFound: string[]): number {
   return (foundCount / TARGET_FIELDS.length) * 100;
 }
 
-// Calculate completeness score based on data quality
 function calculateCompletenessScore(result: TestResult): number {
   if (!result.success) return 0;
   
@@ -106,8 +99,7 @@ function calculateCompletenessScore(result: TestResult): number {
   const hasSector = result.fieldsFound.some(f => f.toLowerCase().includes('sector'));
   const hasDescription = result.fieldsFound.some(f => f.toLowerCase().includes('description') || f.toLowerCase().includes('summary') || f.toLowerCase().includes('business'));
   
-  // Weight different aspects
-  let score = fieldCoverage * 0.4; // 40% weight on field coverage
+  let score = fieldCoverage * 0.4;
   if (hasMarketCap) score += 10;
   if (hasPrice) score += 10;
   if (hasFloat) score += 10;
@@ -118,7 +110,6 @@ function calculateCompletenessScore(result: TestResult): number {
   return Math.min(100, score);
 }
 
-// Helper to format output
 function formatResult(result: TestResult): string {
   const icon = result.success ? '✓' : '✗';
   const status = result.success ? 'SUCCESS' : 'FAILED';
@@ -143,7 +134,6 @@ function formatResult(result: TestResult): string {
       output += '\n';
     }
     
-    // Show sample data for key fields
     const keyFields = ['marketCap', 'regularMarketPrice', 'floatShares', 'sharesOutstanding', 'sector', 'longName', 'ipoDate'];
     const foundKeyFields = keyFields.filter(f => result.fieldsFound.includes(f) || result.fieldsFound.some(ff => ff.includes(f)));
     if (foundKeyFields.length > 0) {
@@ -160,19 +150,15 @@ function formatResult(result: TestResult): string {
   return output;
 }
 
-// Test quoteSummary with individual modules
 async function testQuoteSummaryModules(ticker: string): Promise<TestResult[]> {
   console.log(`\n=== Testing quoteSummary with Individual Modules for ${ticker} ===\n`);
   
-  // All available modules from yahoo-finance2
   const modules = [
-    // Core modules
     'price',
     'quoteType',
     'summaryDetail',
     'summaryProfile',
     
-    // Statistics & Financials
     'defaultKeyStatistics',
     'financialData',
     'balanceSheetHistory',
@@ -182,7 +168,6 @@ async function testQuoteSummaryModules(ticker: string): Promise<TestResult[]> {
     'cashflowStatementHistory',
     'cashflowStatementHistoryQuarterly',
     
-    // Ownership & Holders
     'institutionOwnership',
     'majorHoldersBreakdown',
     'majorDirectHolders',
@@ -190,12 +175,10 @@ async function testQuoteSummaryModules(ticker: string): Promise<TestResult[]> {
     'insiderTransactions',
     'fundOwnership',
     
-    // Profile & Events
     'assetProfile',
-    'calendarEvents', // Important for IPO dates
+    'calendarEvents',
     'secFilings',
     
-    // Trends & Recommendations
     'earningsTrend',
     'earningsHistory',
     'recommendationTrend',
@@ -204,7 +187,6 @@ async function testQuoteSummaryModules(ticker: string): Promise<TestResult[]> {
     'industryTrend',
     'indexTrend',
     
-    // Other
     'esgScores',
     'pageViews',
     'netSharePurchaseActivity',
@@ -266,40 +248,32 @@ async function testQuoteSummaryModules(ticker: string): Promise<TestResult[]> {
       console.log(formatResult(results[results.length - 1]));
     }
     
-    // Small delay to avoid rate limiting
     await new Promise(resolve => setTimeout(resolve, 200));
   }
   
   return results;
 }
 
-// Test quoteSummary with module combinations
 async function testQuoteSummaryCombinations(ticker: string): Promise<TestResult[]> {
   console.log(`\n=== Testing quoteSummary with Module Combinations for ${ticker} ===\n`);
   
-  // Strategic combinations optimized for IPO stocks
   const combinations = [
-    // Core price/quote combinations
     ['price', 'summaryDetail'],
     ['price', 'quoteType'],
     ['summaryDetail', 'quoteType'],
     ['price', 'summaryDetail', 'quoteType'],
     
-    // Profile combinations
     ['summaryProfile', 'price'],
     ['assetProfile', 'price'],
     ['summaryProfile', 'assetProfile'],
     
-    // Comprehensive IPO-focused combinations
     ['price', 'quoteType', 'summaryDetail', 'summaryProfile', 'calendarEvents'],
     ['price', 'quoteType', 'summaryDetail', 'defaultKeyStatistics', 'calendarEvents'],
     ['price', 'summaryDetail', 'defaultKeyStatistics', 'financialData', 'summaryProfile'],
     
-    // Ownership-focused combinations
     ['institutionOwnership', 'majorHoldersBreakdown', 'price'],
     ['insiderTransactions', 'insiderHolders', 'price'],
     
-    // Maximum data combination (for completeness)
     ['price', 'quoteType', 'summaryDetail', 'summaryProfile', 'defaultKeyStatistics', 
      'financialData', 'calendarEvents', 'assetProfile', 'institutionOwnership', 'majorHoldersBreakdown'],
   ];
@@ -369,13 +343,11 @@ async function testQuoteSummaryCombinations(ticker: string): Promise<TestResult[
   return results;
 }
 
-// Test quote method variations
 async function testQuoteMethod(ticker: string): Promise<TestResult[]> {
   console.log(`\n=== Testing quote Method Variations for ${ticker} ===\n`);
   
   const results: TestResult[] = [];
   
-  // Test 1: Basic quote
   {
     const startTime = Date.now();
     try {
@@ -421,7 +393,6 @@ async function testQuoteMethod(ticker: string): Promise<TestResult[]> {
   
   await new Promise(resolve => setTimeout(resolve, 200));
   
-  // Test 2: Quote with specific fields (if supported)
   const fieldGroups = [
     ['marketCap', 'regularMarketPrice', 'longName'],
     ['marketCap', 'regularMarketPrice', 'regularMarketVolume'],
@@ -431,8 +402,6 @@ async function testQuoteMethod(ticker: string): Promise<TestResult[]> {
   for (const fields of fieldGroups) {
     const startTime = Date.now();
     try {
-      // Note: yahoo-finance2 quote may not support fields parameter
-      // This will test if it does
       const data = await (yahooFinance.quote as any)(ticker, { fields });
       const executionTime = Date.now() - startTime;
       const extractedFields = extractFields(data);
@@ -469,7 +438,6 @@ async function testQuoteMethod(ticker: string): Promise<TestResult[]> {
         executionTime,
       });
       
-      // Don't log if it's just "fields not supported" - that's expected
       if (!error?.message?.includes('fields')) {
         console.log(formatResult(results[results.length - 1]));
       }
@@ -481,13 +449,11 @@ async function testQuoteMethod(ticker: string): Promise<TestResult[]> {
   return results;
 }
 
-// Test other methods
 async function testOtherMethods(ticker: string): Promise<TestResult[]> {
   console.log(`\n=== Testing Other Methods for ${ticker} ===\n`);
   
   const results: TestResult[] = [];
   
-  // Test search
   {
     const startTime = Date.now();
     try {
@@ -536,7 +502,6 @@ async function testOtherMethods(ticker: string): Promise<TestResult[]> {
   return results;
 }
 
-// Generate recommendations
 function generateRecommendations(allResults: TestResult[]): string {
   const successful = allResults.filter(r => r.success);
   const failed = allResults.filter(r => !r.success);
@@ -548,7 +513,6 @@ function generateRecommendations(allResults: TestResult[]): string {
     return recommendations;
   }
   
-  // Find methods with highest completeness scores
   const byCompleteness = [...successful]
     .filter(r => r.completenessScore !== undefined)
     .sort((a, b) => (b.completenessScore || 0) - (a.completenessScore || 0))
@@ -563,7 +527,6 @@ function generateRecommendations(allResults: TestResult[]): string {
     recommendations += '\n';
   }
   
-  // Find methods with most useful fields
   const methodsWithKeyFields = successful.filter(r => {
     const hasMarketCap = r.fieldsFound.some(f => f.includes('marketCap') || f.includes('market'));
     const hasPrice = r.fieldsFound.some(f => f.includes('Price') || f.includes('price'));
@@ -587,7 +550,6 @@ function generateRecommendations(allResults: TestResult[]): string {
     recommendations += '\n';
   }
   
-  // Find fastest successful methods with good scores
   const fastestWithGoodScore = [...successful]
     .filter(r => (r.completenessScore || 0) >= 50)
     .sort((a, b) => a.executionTime - b.executionTime)
@@ -601,7 +563,6 @@ function generateRecommendations(allResults: TestResult[]): string {
     recommendations += '\n';
   }
   
-  // Note about failed methods
   if (failed.length > 0) {
     const commonErrors = new Map<string, number>();
     failed.forEach(r => {
@@ -625,7 +586,6 @@ function generateRecommendations(allResults: TestResult[]): string {
   return recommendations;
 }
 
-// Main test runner
 async function runAllTests(ticker: string) {
   console.log(`\n${'='.repeat(60)}`);
   console.log(`Testing ${ticker} data retrieval methods`);
@@ -633,7 +593,6 @@ async function runAllTests(ticker: string) {
   
   const allResults: TestResult[] = [];
   
-  // Run all test suites
   const individualModules = await testQuoteSummaryModules(ticker);
   allResults.push(...individualModules);
   
@@ -652,7 +611,6 @@ async function runAllTests(ticker: string) {
   const otherMethods = await testOtherMethods(ticker);
   allResults.push(...otherMethods);
   
-  // Summary
   console.log('\n' + '='.repeat(60));
   console.log(`SUMMARY for ${ticker}`);
   console.log('='.repeat(60));
@@ -661,7 +619,6 @@ async function runAllTests(ticker: string) {
   console.log(`Failed: ${allResults.filter(r => !r.success).length}`);
   console.log(`Success rate: ${((allResults.filter(r => r.success).length / allResults.length) * 100).toFixed(1)}%`);
   
-  // Data quality summary
   const successful = allResults.filter(r => r.success);
   if (successful.length > 0) {
     const avgCompleteness = successful
@@ -680,7 +637,6 @@ async function runAllTests(ticker: string) {
       console.log(`Average field coverage: ${avgCoverage.toFixed(1)}%`);
     }
     
-    // Best method
     const bestMethod = [...successful]
       .filter(r => r.completenessScore !== undefined)
       .sort((a, b) => (b.completenessScore || 0) - (a.completenessScore || 0))[0];
@@ -693,10 +649,8 @@ async function runAllTests(ticker: string) {
     }
   }
   
-  // Recommendations
   console.log(generateRecommendations(allResults));
   
-  // Detailed results for top successful methods
   if (successful.length > 0) {
     console.log('\n=== Top 10 Methods by Completeness Score ===\n');
     const topMethods = [...successful]
@@ -715,7 +669,6 @@ async function runAllTests(ticker: string) {
   return allResults;
 }
 
-// Run tests for all specified tickers
 async function main() {
   const allTickerResults: Map<string, TestResult[]> = new Map();
   
@@ -724,7 +677,6 @@ async function main() {
       const results = await runAllTests(ticker);
       allTickerResults.set(ticker, results);
       
-      // Add separator between tickers
       if (TICKERS.length > 1 && ticker !== TICKERS[TICKERS.length - 1]) {
         console.log('\n' + '='.repeat(60));
         console.log('='.repeat(60) + '\n');
@@ -735,7 +687,6 @@ async function main() {
     }
   }
   
-  // Overall summary if multiple tickers
   if (TICKERS.length > 1) {
     console.log('\n' + '='.repeat(60));
     console.log('OVERALL SUMMARY');
@@ -749,7 +700,6 @@ async function main() {
   }
 }
 
-// Run tests
 main().catch(error => {
   console.error('Test execution failed:', error);
   process.exit(1);

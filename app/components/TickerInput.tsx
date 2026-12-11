@@ -38,7 +38,6 @@ export default function TickerInput({ onAdd, isLoading = false }: TickerInputPro
       return;
     }
 
-    // Parse comma-separated tickers
     const tickers = parseTickers(trimmedInput);
     
     if (tickers.length === 0) {
@@ -46,7 +45,6 @@ export default function TickerInput({ onAdd, isLoading = false }: TickerInputPro
       return;
     }
 
-    // Validate all tickers
     const validationErrors: string[] = [];
     for (const ticker of tickers) {
       const error = validateTicker(ticker);
@@ -64,7 +62,6 @@ export default function TickerInput({ onAdd, isLoading = false }: TickerInputPro
     setInput("");
     setAddingTickers(new Set(tickers));
 
-    // Add tickers one by one
     const errors: string[] = [];
     for (const ticker of tickers) {
       try {
