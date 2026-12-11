@@ -10,7 +10,6 @@ export default function FlagBadge({ flags }: FlagBadgeProps) {
   }
 
   const getFlagCategory = (flag: string): 'good' | 'warning' | 'neutral' => {
-    // Check for exact matches first
     const exactMatches: Record<string, 'good' | 'warning' | 'neutral'> = {
       'High short + Low float': 'warning',
       'Has reverse split history': 'neutral',
@@ -21,7 +20,6 @@ export default function FlagBadge({ flags }: FlagBadgeProps) {
       return exactMatches[flag];
     }
     
-    // Pattern-based matching for dynamic flags
     if (flag.includes('Share buybacks') || flag.includes('buybacks')) {
       return 'good';
     }

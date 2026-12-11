@@ -77,7 +77,6 @@ const TickerList = forwardRef<TickerListRef, TickerListProps>(
     collapseAll,
   }));
 
-  // Clean up expanded tickers when data changes (remove tickers that no longer exist)
   useEffect(() => {
     const currentTickers = new Set(data.map((ticker) => ticker.ticker));
     setExpandedTickers((prev) => {
@@ -121,7 +120,6 @@ const TickerList = forwardRef<TickerListRef, TickerListProps>(
 
   return (
     <div>
-      {/* Sort Controls */}
       {data.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-2 items-center">
           <span className="text-sm text-gray-600 dark:text-gray-400">Sort by:</span>
@@ -168,7 +166,6 @@ const TickerList = forwardRef<TickerListRef, TickerListProps>(
         </div>
       )}
 
-      {/* Card Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
         {sortedData.map((ticker) => (
           <TickerCard

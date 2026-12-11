@@ -75,7 +75,6 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
 
   const formatRecommendation = (val: number | null): string => {
     if (val === null) return "-";
-    // recommendationMean: 1 = Strong Buy, 2 = Buy, 3 = Hold, 4 = Underperform, 5 = Sell
     const recommendations = ["", "Strong Buy", "Buy", "Hold", "Underperform", "Sell"];
     if (val >= 1 && val <= 5) {
       return `${recommendations[Math.round(val)]} (${val.toFixed(1)})`;
@@ -87,20 +86,15 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
     if (low === null && high === null) return "-";
     if (low === null) return formatPrice(high);
     if (high === null) return formatPrice(low);
-    // Use non-breaking space and format numbers appropriately
     if (Math.abs(low) < 1 && Math.abs(high) < 1) {
-      // For small numbers like earnings, use price format
       return `${formatPrice(low)} - ${formatPrice(high)}`;
     } else if (low >= 1_000_000 || high >= 1_000_000) {
-      // For large numbers, use number format
       return `${formatNumber(low)} - ${formatNumber(high)}`;
     } else {
-      // For medium numbers, use price format
       return `${formatPrice(low)} - ${formatPrice(high)}`;
     }
   };
 
-  // Smart fallback logic for main card metrics
   const getFloatDisplay = () => {
     if (data.float !== null) return { label: "Float", value: formatShares(data.float) };
     if (data.sharesOutstanding !== null) return { label: "Shares Out", value: formatShares(data.sharesOutstanding) };
@@ -128,9 +122,7 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
-      {/* Header - Always Visible */}
       <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-        {/* Data Quality Indicator */}
         {data.dataQuality && data.dataQuality !== 'complete' && (
           <div className={`mb-3 px-3 py-2 rounded text-sm border ${
             data.dataQuality === 'partial' 
@@ -162,7 +154,6 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
           </button>
         </div>
 
-        {/* Key Metrics - Always Visible */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
           <div className="flex flex-col min-w-0">
             <span className="text-gray-500 dark:text-gray-400 text-xs mb-0.5">Market Cap</span>
@@ -196,14 +187,12 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
           </div>
         </div>
 
-        {/* Flags */}
         {data.flags.length > 0 && (
           <div className="mt-3">
             <FlagBadge flags={data.flags} />
           </div>
         )}
 
-        {/* Expand/Collapse Button */}
         <button
           onClick={onToggleExpand}
           className="mt-3 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium flex items-center gap-1"
@@ -220,10 +209,8 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
         </button>
       </div>
 
-      {/* Expanded Details */}
       {isExpanded && (
         <div className="p-4 space-y-4">
-          {/* Section 1: Price & Trading */}
           {(data.regularMarketPrice !== null || data.volume !== null || data.fiftyTwoWeekHigh !== null) && (
             <div>
               <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Price & Trading</h4>
@@ -292,7 +279,6 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
             </div>
           )}
 
-          {/* Section 2: Float & Short Interest */}
           {(data.float !== null || data.shortFloatShares !== null || data.pctFloatShort !== null || data.sharesOutstanding !== null) && (
             <div>
               <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Float & Short Interest</h4>
@@ -325,7 +311,6 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
             </div>
           )}
 
-          {/* Section 3: Ownership */}
           {data.institutionalOwnership !== null && (
             <div>
               <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Ownership</h4>
@@ -338,7 +323,6 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
             </div>
           )}
 
-          {/* Section 4: Financials */}
           {(data.marketCap !== null || data.totalCash !== null || data.freeCashFlowTTM !== null || data.cashRunwayMonths !== null || (data.sharesOutstanding !== null && data.float !== null)) && (
             <div>
               <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Financials</h4>
@@ -379,7 +363,6 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
             </div>
           )}
 
-          {/* Section 5: Analyst Data */}
           {(data.targetHighPrice !== null || data.targetLowPrice !== null || data.targetMeanPrice !== null || data.recommendationMean !== null || data.numberOfAnalystOpinions !== null) && (
             <div>
               <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Analyst Data</h4>
@@ -416,7 +399,6 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
             </div>
           )}
 
-          {/* Section 6: Earnings Estimates */}
           {(data.earningsAverage !== null || data.earningsLow !== null || data.earningsHigh !== null || data.revenueAverage !== null || data.revenueLow !== null || data.revenueHigh !== null) && (
             <div>
               <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Earnings Estimates</h4>
@@ -453,7 +435,6 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
             </div>
           )}
 
-          {/* Section 7: Company Info */}
           {(data.sector !== null || data.companyDescription !== null || (data.currency !== null && data.regularMarketPrice === null) || (data.exchange !== null && data.regularMarketPrice === null)) && (
             <div>
               <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Company Info</h4>
@@ -486,7 +467,6 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
             </div>
           )}
 
-          {/* Section 8: Other */}
           {(data.lastReverseSplitDate !== null || data.reverseSplitRatio !== null || data.dilutionYoY !== null || data.insiderTransactionData !== null) && (
             <div>
               <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Other</h4>

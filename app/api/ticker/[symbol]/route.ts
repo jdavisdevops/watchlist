@@ -4,13 +4,11 @@ import { TickerData } from "@/lib/tickerData";
 
 const yahooFinance = new YahooFinance();
 
-// Helper functions
 function safeGet(d: Record<string, any>, key: string): any {
   const v = d[key];
   if (v === null || v === undefined) {
     return null;
   }
-  // Check for NaN
   if (typeof v === "number" && isNaN(v)) {
     return null;
   }
@@ -60,7 +58,6 @@ function formatCurrency(value: number): string {
   return `$${value.toFixed(0)}`;
 }
 
-// Extract data from quote() method
 function extractFromQuote(quote: any): Partial<{
   marketCap: number | null;
   sharesOutstanding: number | null;
@@ -91,7 +88,6 @@ function extractFromQuote(quote: any): Partial<{
   };
 }
 
-// Extract data from quoteSummary price/summaryDetail/quoteType modules
 function extractFromPriceModules(data: any): Partial<{
   marketCap: number | null;
   companyDescription: string | null;
@@ -106,7 +102,6 @@ function extractFromPriceModules(data: any): Partial<{
   };
 }
 
-// Extract data from summaryDetail module
 function extractFromSummaryDetail(data: any): Partial<{
   fiftyTwoWeekHigh: number | null;
   fiftyTwoWeekLow: number | null;
@@ -123,7 +118,6 @@ function extractFromSummaryDetail(data: any): Partial<{
   };
 }
 
-// Extract data from fundamentals modules
 function extractFromFundamentals(data: any): Partial<{
   float: number | null;
   shortFloatShares: number | null;
@@ -178,7 +172,6 @@ function extractFromFundamentals(data: any): Partial<{
   };
 }
 
-// Extract analyst data from financialData module
 function extractFromFinancialData(data: any): Partial<{
   totalCash: number | null;
   freeCashFlowTTM: number | null;
@@ -201,7 +194,6 @@ function extractFromFinancialData(data: any): Partial<{
   };
 }
 
-// Extract data from calendarEvents module (IPO dates, earnings dates, etc.)
 function extractFromCalendarEvents(data: any): Partial<{
   ipoDate: string | null;
   earningsDate: string | null;
@@ -215,7 +207,6 @@ function extractFromCalendarEvents(data: any): Partial<{
 }> {
   const calendarEvents = data.calendarEvents || {};
   
-  // Extract IPO date - can be in various formats
   let ipoDate: string | null = null;
   const ipoDateRaw = safeGet(calendarEvents, 'ipoDate');
   if (ipoDateRaw) {
@@ -233,7 +224,6 @@ function extractFromCalendarEvents(data: any): Partial<{
     }
   }
   
-  // Extract earnings date
   let earningsDate: string | null = null;
   const earningsData = calendarEvents.earnings || {};
   const earningsDateRaw = safeGet(earningsData, 'earningsDate');
@@ -257,7 +247,6 @@ function extractFromCalendarEvents(data: any): Partial<{
     }
   }
   
-  // Extract ex-dividend date
   let exDividendDate: string | null = null;
   const exDividendDateRaw = safeGet(calendarEvents, 'exDividendDate');
   if (exDividendDateRaw) {
@@ -275,7 +264,6 @@ function extractFromCalendarEvents(data: any): Partial<{
     }
   }
   
-  // Extract earnings estimates
   const earningsEstData = calendarEvents.earnings || {};
   const earningsAverage = asFloat(safeGet(earningsEstData, 'earningsAverage'));
   const earningsLow = asFloat(safeGet(earningsEstData, 'earningsLow'));
@@ -297,7 +285,6 @@ function extractFromCalendarEvents(data: any): Partial<{
   };
 }
 
-// Extract data from assetProfile module
 function extractFromAssetProfile(data: any): Partial<{
   sector: string | null;
   industry: string | null;
@@ -334,14 +321,12 @@ function extractFromAssetProfile(data: any): Partial<{
   };
 }
 
-// Extract data from institutionOwnership module
 function extractFromInstitutionOwnership(data: any): Partial<{
   institutionalOwnership: number | null;
 }> {
   const institutionOwnership = data.institutionOwnership || {};
   const ownershipHistory = institutionOwnership.history || [];
   
-  // Get the most recent ownership percentage
   if (ownershipHistory && ownershipHistory.length > 0) {
     const latest = ownershipHistory[ownershipHistory.length - 1];
     const pct = asFloat(safeGet(latest, 'pctHeld'));
@@ -350,12 +335,10 @@ function extractFromInstitutionOwnership(data: any): Partial<{
     }
   }
   
-  // Fallback to direct percentage
   const pct = asFloat(safeGet(institutionOwnership, 'pctHeld'));
   return { institutionalOwnership: pct };
 }
 
-// Extract data from majorHoldersBreakdown module
 function extractFromMajorHoldersBreakdown(data: any): Partial<{
   institutionalOwnership: number | null;
 }> {
@@ -381,27 +364,22 @@ function assessDataQuality(data: {
   const hasComprehensiveData = data.dataSources?.includes('primaryComprehensive') || 
                                data.dataSources?.includes('fundamentals');
   
-  // Define key fields - for IPO stocks, we adjust expectations
   const keyFields = [
     { name: 'marketCap', value: data.marketCap, required: true },
-    { name: 'sharesOutstanding', value: data.sharesOutstanding, required: !isIPO }, // IPO stocks may not have this immediately
+    { name: 'sharesOutstanding', value: data.sharesOutstanding, required: !isIPO },
     { name: 'sector', value: data.sector, required: false },
-    { name: 'float', value: data.float || data.floatShares, required: false }, // May not be available for new IPOs
+    { name: 'float', value: data.float || data.floatShares, required: false },
   ];
 
   const populatedFields = keyFields.filter((field) => field.value !== null && field.value !== undefined);
   const requiredFields = keyFields.filter((field) => field.required);
   const populatedRequiredFields = requiredFields.filter((field) => field.value !== null && field.value !== undefined);
   
-  // Check if we have all required fields
   const hasAllRequired = requiredFields.length === populatedRequiredFields.length;
   
-  // Calculate coverage ratio
   const ratio = populatedFields.length / keyFields.length;
 
-  // For IPO stocks, be more lenient with quality assessment
   if (isIPO) {
-    // IPO stocks with comprehensive data source and marketCap are at least partial
     if (hasComprehensiveData && data.marketCap !== null) {
       if (ratio >= 0.6 && hasAllRequired) {
         return {
@@ -421,7 +399,6 @@ function assessDataQuality(data: {
       };
     }
     
-    // IPO stock with just price data
     if (data.marketCap !== null) {
       return {
         quality: 'minimal',
@@ -430,7 +407,6 @@ function assessDataQuality(data: {
     }
   }
   
-  // For established stocks, use stricter criteria
   if (hasComprehensiveData) {
     if (ratio >= 0.75 && hasAllRequired) {
       return { quality: 'complete' };
@@ -443,7 +419,6 @@ function assessDataQuality(data: {
     }
   }
   
-  // If we have price data but no comprehensive data
   if (data.marketCap !== null) {
     if (data.dataSources?.includes('priceModules') || data.dataSources?.includes('quote')) {
       return {
@@ -469,10 +444,6 @@ async function detectLastReverseSplit(symbol: string): Promise<[string | null, s
       modules: ["defaultKeyStatistics"],
     });
 
-    // For reverse splits, we'd need to check splits data
-    // yahoo-finance2 doesn't have direct splits access like yfinance
-    // We'll check if there's split data available
-    // For now, return null - this can be enhanced if needed
     return [null, null];
   } catch {
     return [null, null];
@@ -485,12 +456,9 @@ async function getSharesHistoryYoYChange(symbol: string, currentShares: number |
   }
 
   try {
-    // Use fundamentalsTimeSeries API (recommended replacement for deprecated incomeStatementHistory)
-    // Calculate date range: need data from approximately 1 year ago
     const now = new Date();
     const oneYearAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
     
-    // Try quarterly data first (more granular)
     try {
       const quarterlyData = await yahooFinance.fundamentalsTimeSeries(symbol, {
         period1: oneYearAgo,
@@ -500,24 +468,20 @@ async function getSharesHistoryYoYChange(symbol: string, currentShares: number |
       });
 
       if (quarterlyData && Array.isArray(quarterlyData) && quarterlyData.length >= 4) {
-        // Get data from 4 quarters ago (approximately 1 year)
         const yearAgoData = quarterlyData[quarterlyData.length - 4];
         const yearAgoShares = asInt(safeGet(yearAgoData, "sharesOutstanding")) || 
                              asInt(safeGet(yearAgoData, "commonStock"));
         
         if (yearAgoShares !== null && yearAgoShares > 0) {
           const dilution = (currentShares - yearAgoShares) / yearAgoShares;
-          // Validate: reasonable dilution should be between -50% and +500%
           if (dilution >= -0.5 && dilution <= 5.0) {
             return dilution;
           }
         }
       }
     } catch (quarterlyError) {
-      // Fall through to annual data
     }
 
-    // Fallback to annual data
     try {
       const annualData = await yahooFinance.fundamentalsTimeSeries(symbol, {
         period1: oneYearAgo,
@@ -527,35 +491,29 @@ async function getSharesHistoryYoYChange(symbol: string, currentShares: number |
       });
 
       if (annualData && Array.isArray(annualData) && annualData.length >= 2) {
-        // Get data from 1 year ago
         const yearAgoData = annualData[annualData.length - 2];
         const yearAgoShares = asInt(safeGet(yearAgoData, "sharesOutstanding")) || 
                              asInt(safeGet(yearAgoData, "commonStock"));
         
         if (yearAgoShares !== null && yearAgoShares > 0) {
           const dilution = (currentShares - yearAgoShares) / yearAgoShares;
-          // Validate: reasonable dilution should be between -50% and +500%
           if (dilution >= -0.5 && dilution <= 5.0) {
             return dilution;
           }
         }
       }
     } catch (annualError) {
-      // Fall through to return null
     }
 
     return null;
   } catch (error) {
-    // If fundamentalsTimeSeries fails completely, return null
     return null;
   }
 }
 
-// Helper function to extract price from transaction text
 function extractPriceFromText(text: string): number | null {
   if (!text) return null;
   
-  // Look for patterns like "at price 305.62 per share" or "at $305.62"
   const pricePatterns = [
     /(?:at|@)\s*(?:price|priced)\s*(?:of\s*)?\$?\s*([\d,]+\.?\d*)/i,
     /\$\s*([\d,]+\.?\d*)\s*(?:per\s*share|each)/i,
@@ -575,13 +533,11 @@ function extractPriceFromText(text: string): number | null {
   return null;
 }
 
-// Helper function to determine executive weight based on role
 function getExecutiveWeight(filerRelation: string | null): number {
   if (!filerRelation) return 1.0;
   
   const relation = filerRelation.toLowerCase();
   
-  // CEO and CFO get 2x weight (most predictive per research)
   if (relation.includes('chief executive officer') || relation.includes('ceo')) {
     return 2.0;
   }
@@ -589,14 +545,12 @@ function getExecutiveWeight(filerRelation: string | null): number {
     return 2.0;
   }
   
-  // Other officers and directors get 1.5x weight
   if (relation.includes('officer') || relation.includes('director') || 
       relation.includes('president') || relation.includes('vp') ||
       relation.includes('vice president')) {
     return 1.5;
   }
   
-  // Others get 1x weight
   return 1.0;
 }
 
@@ -630,7 +584,7 @@ async function analyzeInsiderTransactions(symbol: string, currentPrice: number |
       if (!transDate) continue;
 
       const date = new Date(transDate);
-      if (date < ninetyDaysAgo) continue; // Skip transactions older than 90 days
+      if (date < ninetyDaysAgo) continue;
 
       const shares = asInt(safeGet(transaction, "shares"));
       const value = asFloat(safeGet(transaction, "value"));
@@ -639,7 +593,6 @@ async function analyzeInsiderTransactions(symbol: string, currentPrice: number |
       const filerRelation = safeGet(transaction, "filerRelation");
       const filerName = safeGet(transaction, "filerName") || "";
 
-      // Determine if it's a buy or sell
       const isBuy = 
         transactionCode === "P" ||
         transactionText.toLowerCase().includes("buy") ||
@@ -654,28 +607,23 @@ async function analyzeInsiderTransactions(symbol: string, currentPrice: number |
         transactionText.toLowerCase().includes("disposed") ||
         transactionText.toLowerCase().includes("sold");
 
-      if (!isBuy && !isSell) continue; // Skip if we can't determine type
+      if (!isBuy && !isSell) continue;
 
-      // Calculate transaction value with improved extraction
       let transactionValue = value;
       
       if (transactionValue === null && shares !== null) {
-        // Try to extract price from transaction text
         const extractedPrice = extractPriceFromText(transactionText);
         if (extractedPrice !== null) {
           transactionValue = shares * extractedPrice;
         } else if (currentPrice !== null && currentPrice > 0) {
-          // Fallback: use current stock price (less accurate but better than nothing)
           transactionValue = shares * currentPrice;
         } else {
-          // Last resort: use shares as proxy (very inaccurate)
           transactionValue = shares;
         }
       }
 
       if (transactionValue === null || transactionValue <= 0) continue;
 
-      // Apply executive weighting
       const weight = getExecutiveWeight(filerRelation);
       const weightedValue = transactionValue * weight;
 
@@ -684,7 +632,6 @@ async function analyzeInsiderTransactions(symbol: string, currentPrice: number |
         executiveBuying += weightedValue;
         transactionCount++;
         
-        // Track buy transactions for cluster detection (within 60 days)
         if (date >= sixtyDaysAgo) {
           buyTransactions.push({ date, value: transactionValue, filerName: String(filerName) });
         }
@@ -695,12 +642,10 @@ async function analyzeInsiderTransactions(symbol: string, currentPrice: number |
       }
     }
 
-    // Detect insider clusters: 3+ unique insiders buying within 60 days
     let clusterDetected = false;
     if (buyTransactions.length >= 3) {
       const uniqueBuyers = new Set(buyTransactions.map(t => t.filerName));
       if (uniqueBuyers.size >= 3) {
-        // Check if transactions are within 60 days of each other
         const sortedDates = buyTransactions.map(t => t.date).sort((a, b) => a.getTime() - b.getTime());
         const timeSpan = sortedDates[sortedDates.length - 1].getTime() - sortedDates[0].getTime();
         const daysSpan = timeSpan / (24 * 60 * 60 * 1000);
@@ -711,7 +656,6 @@ async function analyzeInsiderTransactions(symbol: string, currentPrice: number |
       }
     }
 
-    // Only return if we have meaningful data (at least one transaction)
     if (transactionCount === 0) {
       return null;
     }
@@ -727,7 +671,6 @@ async function analyzeInsiderTransactions(symbol: string, currentPrice: number |
   }
 }
 
-// Helper to merge extracted data into collectedData without overwriting existing non-null values
 function mergeExtractedData(
   collectedData: any,
   extracted: any,
@@ -735,11 +678,9 @@ function mergeExtractedData(
 ): void {
   for (const key in extracted) {
     if (extracted[key] !== null && extracted[key] !== undefined) {
-      // Only assign if current value is null/undefined or if it's a string field we want to prefer longer descriptions
       if (collectedData[key] === null || collectedData[key] === undefined) {
         collectedData[key] = extracted[key];
       } else if (key === 'companyDescription' && typeof extracted[key] === 'string') {
-        // Prefer longer descriptions
         if (extracted[key].length > (collectedData[key]?.length || 0)) {
           collectedData[key] = extracted[key];
         }
@@ -756,9 +697,8 @@ async function pullRow(ticker: string) {
   
   const dataSources: string[] = [];
   let quoteData: any = null;
-  let ipoDate: string | null = null; // Store IPO date for data quality assessment
+  let ipoDate: string | null = null;
   
-  // PRIMARY: Comprehensive module combination optimized for IPO stocks
   try {
     const data = await yahooFinance.quoteSummary(ticker, {
       modules: [
@@ -768,12 +708,11 @@ async function pullRow(ticker: string) {
         'summaryProfile',
         'defaultKeyStatistics',
         'financialData',
-        'calendarEvents', // Important for IPO dates
-        'assetProfile', // Additional company info
+        'calendarEvents',
+        'assetProfile',
       ],
     });
     
-    // Extract from all available modules
     const priceExtracted = extractFromPriceModules(data);
     mergeExtractedData(collectedData, priceExtracted, 'primary');
     
@@ -788,7 +727,7 @@ async function pullRow(ticker: string) {
     
     const calendarExtracted = extractFromCalendarEvents(data);
     mergeExtractedData(collectedData, calendarExtracted, 'primary');
-    ipoDate = calendarExtracted.ipoDate || null; // Store for later use
+    ipoDate = calendarExtracted.ipoDate || null;
     
     const assetExtracted = extractFromAssetProfile(data);
     mergeExtractedData(collectedData, assetExtracted, 'primary');
@@ -804,7 +743,6 @@ async function pullRow(ticker: string) {
     }
   }
   
-  // SECONDARY: Try quote() method for real-time data
   try {
     quoteData = await yahooFinance.quote(ticker);
     const extracted = extractFromQuote(quoteData);
@@ -820,7 +758,6 @@ async function pullRow(ticker: string) {
     }
   }
   
-  // If we still don't have summaryDetail data, try it separately
   if (!collectedData.fiftyTwoWeekHigh && !collectedData.averageVolume) {
     try {
       const summaryData = await yahooFinance.quoteSummary(ticker, {
@@ -830,14 +767,10 @@ async function pullRow(ticker: string) {
       mergeExtractedData(collectedData, summaryExtracted, 'summaryDetail');
       dataSources.push('summaryDetail');
     } catch (error) {
-      // Silent fail
     }
   }
   
-  // TERTIARY: Try individual modules for missing critical fields
-  // Only try if we're missing critical data
   
-  // If missing float, try defaultKeyStatistics alone
   if (!collectedData.float) {
     try {
       const data = await yahooFinance.quoteSummary(ticker, {
@@ -851,11 +784,9 @@ async function pullRow(ticker: string) {
       }
       dataSources.push('defaultKeyStatistics');
     } catch (error) {
-      // Silent fail for individual module attempts
     }
   }
   
-  // If missing sector, try summaryProfile or assetProfile alone
   if (!collectedData.sector) {
     try {
       const data = await yahooFinance.quoteSummary(ticker, {
@@ -867,11 +798,9 @@ async function pullRow(ticker: string) {
       if (assetExtracted.sector && !collectedData.sector) collectedData.sector = assetExtracted.sector;
       dataSources.push('profileModules');
     } catch (error) {
-      // Silent fail
     }
   }
   
-  // If missing marketCap, try price or quote alone
   if (!collectedData.marketCap) {
     try {
       const data = await yahooFinance.quoteSummary(ticker, {
@@ -883,11 +812,9 @@ async function pullRow(ticker: string) {
       }
       dataSources.push('priceOnly');
     } catch (error) {
-      // Silent fail
     }
   }
   
-  // If missing institutional ownership, try ownership modules
   if (collectedData.institutionalOwnership === null) {
     try {
       const data = await yahooFinance.quoteSummary(ticker, {
@@ -902,11 +829,9 @@ async function pullRow(ticker: string) {
       }
       dataSources.push('ownershipModules');
     } catch (error) {
-      // Silent fail
     }
   }
   
-  // QUATERNARY: Try alternative comprehensive combination
   if (!collectedData.marketCap || !collectedData.sharesOutstanding) {
     try {
       const data = await yahooFinance.quoteSummary(ticker, {
@@ -918,29 +843,23 @@ async function pullRow(ticker: string) {
       mergeExtractedData(collectedData, fundamentalsExtracted, 'alternative');
       dataSources.push('alternativeComprehensive');
     } catch (error) {
-      // Silent fail
     }
   }
   
-  // LAST RESORT: Try search() to verify ticker exists
   if (!collectedData.marketCap && dataSources.length === 0) {
     try {
       const searchResults = await yahooFinance.search(ticker);
       if (searchResults && Array.isArray(searchResults) && searchResults.length > 0) {
-        // Ticker exists but no data available
         dataSources.push('searchVerified');
       }
     } catch (error) {
-      // Silent fail
     }
   }
   
-  // If we have no data at all, throw error
   if (!collectedData.marketCap && dataSources.length === 0) {
     throw new Error('All data retrieval methods failed');
   }
   
-  // Calculate derived fields
   const floatShares = collectedData.float ?? null;
   const sharesShort = collectedData.shortFloatShares ?? null;
   const pctFloatShort = collectedData.pctFloatShort ?? 
@@ -952,7 +871,6 @@ async function pullRow(ticker: string) {
   const totalCash = collectedData.totalCash ?? null;
   const freeCashFlow = collectedData.freeCashFlowTTM ?? null;
   
-  // Additional data processing
   const [rsDate, rsRatio] = await detectLastReverseSplit(ticker);
   collectedData.lastReverseSplitDate = rsDate;
   collectedData.reverseSplitRatio = rsRatio;
@@ -960,13 +878,11 @@ async function pullRow(ticker: string) {
   const dilutionYoY = await getSharesHistoryYoYChange(ticker, sharesOut);
   collectedData.dilutionYoY = dilutionYoY;
   
-  // Get current price for insider transaction analysis
   const currentPrice = marketCap && sharesOut ? marketCap / sharesOut : null;
   const insiderTransactionData = await analyzeInsiderTransactions(ticker, currentPrice);
   collectedData.insiderTransactionData = insiderTransactionData;
   collectedData.insiderBuyNet90d = insiderTransactionData ? insiderTransactionData.netBuying : null;
   
-  // Calculate cash runway
   let runwayMonths: number | null = null;
   if (totalCash !== null && freeCashFlow !== null && freeCashFlow < 0) {
     const burnPerMonth = -freeCashFlow / 12.0;
@@ -976,7 +892,6 @@ async function pullRow(ticker: string) {
   }
   collectedData.cashRunwayMonths = runwayMonths;
   
-  // Generate flags
   const flags: string[] = [];
   if (
     floatShares !== null &&
@@ -992,7 +907,6 @@ async function pullRow(ticker: string) {
     flags.push("Cash runway < 12mo (est.)");
   }
   
-  // Dilution flags - show actual percentage
   if (dilutionYoY !== null && dilutionYoY > 0.20) {
     flags.push(`High dilution (${(dilutionYoY * 100).toFixed(1)}% YoY)`);
   } else if (dilutionYoY !== null && dilutionYoY > 0.10) {
@@ -1002,11 +916,9 @@ async function pullRow(ticker: string) {
     flags.push(`Share buybacks (${Math.abs(dilutionYoY * 100).toFixed(1)}% YoY)`);
   }
   
-  // Insider transaction flags - show value and context
   if (insiderTransactionData) {
     const { netBuying, clusterDetected, executiveBuying } = insiderTransactionData;
     
-    // Use tiered thresholds based on market cap
     const thresholdSmall = marketCap && marketCap < 100_000_000 ? 50_000 : 100_000;
     const thresholdMedium = marketCap && marketCap < 1_000_000_000 ? 250_000 : 500_000;
     const thresholdLarge = 1_000_000;
@@ -1035,7 +947,6 @@ async function pullRow(ticker: string) {
   }
   collectedData.flags = flags;
   
-  // If we don't have IPO date yet, try to get it from calendarEvents
   if (!ipoDate) {
     try {
       const calendarData = await yahooFinance.quoteSummary(ticker, {
@@ -1046,11 +957,9 @@ async function pullRow(ticker: string) {
         ipoDate = calendarExtracted.ipoDate;
       }
     } catch {
-      // Silent fail - IPO date is optional
     }
   }
   
-  // Assess data quality
   const dataQualityResult = assessDataQuality({
     marketCap: collectedData.marketCap ?? null,
     float: collectedData.float ?? null,
@@ -1065,7 +974,6 @@ async function pullRow(ticker: string) {
   collectedData.dataQuality = dataQualityResult.quality;
   collectedData.dataQualityMessage = dataQualityResult.message;
   
-  // Log data quality for debugging (development only)
   if (process.env.NODE_ENV === 'development' && dataQualityResult.quality !== 'complete') {
     console.warn(`[${ticker}] Data quality: ${dataQualityResult.quality}`, dataQualityResult.message);
     console.log(`[${ticker}] Data sources: ${dataSources.join(', ')}`);
@@ -1073,7 +981,6 @@ async function pullRow(ticker: string) {
   
   collectedData.lastUpdated = new Date().toISOString();
   
-  // Ensure all required fields are set (even if null)
   return {
     ticker: collectedData.ticker!,
     float: collectedData.float ?? null,
@@ -1096,7 +1003,6 @@ async function pullRow(ticker: string) {
     dataQuality: collectedData.dataQuality!,
     dataQualityMessage: collectedData.dataQualityMessage,
     lastUpdated: collectedData.lastUpdated!,
-    // Price & Trading Data
     regularMarketPrice: collectedData.regularMarketPrice ?? null,
     previousClose: collectedData.previousClose ?? null,
     dayHigh: collectedData.dayHigh ?? null,
@@ -1105,20 +1011,17 @@ async function pullRow(ticker: string) {
     fiftyTwoWeekLow: collectedData.fiftyTwoWeekLow ?? null,
     volume: collectedData.volume ?? null,
     averageVolume: collectedData.averageVolume ?? null,
-    // Analyst Data
     targetHighPrice: collectedData.targetHighPrice ?? null,
     targetLowPrice: collectedData.targetLowPrice ?? null,
     targetMeanPrice: collectedData.targetMeanPrice ?? null,
     recommendationMean: collectedData.recommendationMean ?? null,
     numberOfAnalystOpinions: collectedData.numberOfAnalystOpinions ?? null,
-    // Earnings Estimates
     earningsAverage: collectedData.earningsAverage ?? null,
     earningsLow: collectedData.earningsLow ?? null,
     earningsHigh: collectedData.earningsHigh ?? null,
     revenueAverage: collectedData.revenueAverage ?? null,
     revenueLow: collectedData.revenueLow ?? null,
     revenueHigh: collectedData.revenueHigh ?? null,
-    // Additional Context
     currency: collectedData.currency ?? null,
     exchange: collectedData.exchange ?? null,
   };
@@ -1145,7 +1048,6 @@ export async function GET(
         data: data,
       });
     } catch (apiError: any) {
-      // Handle rate limiting and other API errors
       const errorMessage = apiError?.message || String(apiError);
       if (errorMessage.includes("Too Many Requests") || errorMessage.includes("rate limit")) {
         return NextResponse.json(

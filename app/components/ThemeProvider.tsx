@@ -17,12 +17,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMounted(true);
-    // Read theme from localStorage or default to dark
     const savedTheme = localStorage.getItem("theme") as Theme | null;
     const initialTheme = savedTheme || "dark";
     setTheme(initialTheme);
     
-    // Apply theme class to html element
     if (initialTheme === "dark") {
       document.documentElement.classList.add("dark");
     } else {
@@ -35,7 +33,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setTheme(newTheme);
     localStorage.setItem("theme", newTheme);
     
-    // Apply theme class to html element
     if (newTheme === "dark") {
       document.documentElement.classList.add("dark");
     } else {
@@ -43,8 +40,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Always provide the context, even before mounted
-  // This prevents errors when children try to use useTheme during SSR
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>
       {children}
