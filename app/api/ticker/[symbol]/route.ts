@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import YahooFinance from "yahoo-finance2";
 import { TickerData } from "@/lib/tickerData";
+import { ignoreNotFound } from "@/lib/yahooErrors";
 
 const yahooFinance = new YahooFinance();
 
@@ -468,6 +469,7 @@ async function getSharesHistoryYoYChange(symbol: string, currentShares: number |
         }
       }
     } catch (quarterlyError) {
+      ignoreNotFound(quarterlyError);
     }
 
     try {
@@ -491,10 +493,12 @@ async function getSharesHistoryYoYChange(symbol: string, currentShares: number |
         }
       }
     } catch (annualError) {
+      ignoreNotFound(annualError);
     }
 
     return null;
   } catch (error) {
+    ignoreNotFound(error);
     return null;
   }
 }
@@ -542,7 +546,7 @@ function getExecutiveWeight(filerRelation: string | null): number {
   return 1.0;
 }
 
-async function analyzeInsiderTransactions(symbol: string, currentPrice: number | null): Promise<{
+async function analyzeInsiderTransactions(symbol: string): Promise<{
   netBuying: number;
   transactionCount: number;
   executiveBuying: number;
@@ -603,10 +607,6 @@ async function analyzeInsiderTransactions(symbol: string, currentPrice: number |
         const extractedPrice = extractPriceFromText(transactionText);
         if (extractedPrice !== null) {
           transactionValue = shares * extractedPrice;
-        } else if (currentPrice !== null && currentPrice > 0) {
-          transactionValue = shares * currentPrice;
-        } else {
-          transactionValue = shares;
         }
       }
 
@@ -755,6 +755,7 @@ async function pullRow(ticker: string) {
       mergeExtractedData(collectedData, summaryExtracted, 'summaryDetail');
       dataSources.push('summaryDetail');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -772,6 +773,7 @@ async function pullRow(ticker: string) {
       }
       dataSources.push('defaultKeyStatistics');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -786,6 +788,7 @@ async function pullRow(ticker: string) {
       if (assetExtracted.sector && !collectedData.sector) collectedData.sector = assetExtracted.sector;
       dataSources.push('profileModules');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -800,6 +803,7 @@ async function pullRow(ticker: string) {
       }
       dataSources.push('priceOnly');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -817,6 +821,7 @@ async function pullRow(ticker: string) {
       }
       dataSources.push('ownershipModules');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -831,6 +836,7 @@ async function pullRow(ticker: string) {
       mergeExtractedData(collectedData, fundamentalsExtracted, 'alternative');
       dataSources.push('alternativeComprehensive');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -841,6 +847,7 @@ async function pullRow(ticker: string) {
         dataSources.push('searchVerified');
       }
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -862,8 +869,7 @@ async function pullRow(ticker: string) {
   const dilutionYoY = await getSharesHistoryYoYChange(ticker, sharesOut);
   collectedData.dilutionYoY = dilutionYoY;
   
-  const currentPrice = marketCap && sharesOut ? marketCap / sharesOut : null;
-  const insiderTransactionData = await analyzeInsiderTransactions(ticker, currentPrice);
+  const insiderTransactionData = await analyzeInsiderTransactions(ticker);
   collectedData.insiderTransactionData = insiderTransactionData;
   
   let runwayMonths: number | null = null;
@@ -936,7 +942,8 @@ async function pullRow(ticker: string) {
       if (calendarExtracted.ipoDate) {
         ipoDate = calendarExtracted.ipoDate;
       }
-    } catch {
+    } catch (error) {
+      ignoreNotFound(error);
     }
   }
   

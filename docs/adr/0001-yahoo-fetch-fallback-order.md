@@ -15,7 +15,7 @@ Fetch in this order, merging each result without overwriting a field that alread
 5. QUATERNARY: an alternative combination (`price`, `summaryDetail`, `quoteType`, `defaultKeyStatistics`) if market cap or shares outstanding are still missing.
 6. LAST RESORT: `search()` to verify the ticker exists when nothing else returned data.
 
-Throw `All data retrieval methods failed` only when no step returned anything. A missing IPO date is fetched once more from `calendarEvents`.
+Throw `All data retrieval methods failed` only when no step returned anything. A missing IPO date is fetched once more from `calendarEvents`. A step that fails with a not-found error (`lib/yahooErrors.ts`) is skipped; any other error, such as a rate limit, propagates out of `pullRow`.
 
 ## Consequences
 
