@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import YahooFinance from "yahoo-finance2";
 import { TickerData } from "@/lib/tickerData";
+import { ignoreNotFound } from "@/lib/yahooErrors";
 
 const yahooFinance = new YahooFinance();
 
@@ -438,18 +439,6 @@ function assessDataQuality(data: {
   };
 }
 
-async function detectLastReverseSplit(symbol: string): Promise<[string | null, string | null]> {
-  try {
-    const quote = await yahooFinance.quoteSummary(symbol, {
-      modules: ["defaultKeyStatistics"],
-    });
-
-    return [null, null];
-  } catch {
-    return [null, null];
-  }
-}
-
 async function getSharesHistoryYoYChange(symbol: string, currentShares: number | null): Promise<number | null> {
   if (currentShares === null || currentShares <= 0) {
     return null;
@@ -480,6 +469,7 @@ async function getSharesHistoryYoYChange(symbol: string, currentShares: number |
         }
       }
     } catch (quarterlyError) {
+      ignoreNotFound(quarterlyError);
     }
 
     try {
@@ -503,10 +493,12 @@ async function getSharesHistoryYoYChange(symbol: string, currentShares: number |
         }
       }
     } catch (annualError) {
+      ignoreNotFound(annualError);
     }
 
     return null;
   } catch (error) {
+    ignoreNotFound(error);
     return null;
   }
 }
@@ -554,7 +546,7 @@ function getExecutiveWeight(filerRelation: string | null): number {
   return 1.0;
 }
 
-async function analyzeInsiderTransactions(symbol: string, currentPrice: number | null): Promise<{
+async function analyzeInsiderTransactions(symbol: string): Promise<{
   netBuying: number;
   transactionCount: number;
   executiveBuying: number;
@@ -615,10 +607,6 @@ async function analyzeInsiderTransactions(symbol: string, currentPrice: number |
         const extractedPrice = extractPriceFromText(transactionText);
         if (extractedPrice !== null) {
           transactionValue = shares * extractedPrice;
-        } else if (currentPrice !== null && currentPrice > 0) {
-          transactionValue = shares * currentPrice;
-        } else {
-          transactionValue = shares;
         }
       }
 
@@ -767,6 +755,7 @@ async function pullRow(ticker: string) {
       mergeExtractedData(collectedData, summaryExtracted, 'summaryDetail');
       dataSources.push('summaryDetail');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -784,6 +773,7 @@ async function pullRow(ticker: string) {
       }
       dataSources.push('defaultKeyStatistics');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -798,6 +788,7 @@ async function pullRow(ticker: string) {
       if (assetExtracted.sector && !collectedData.sector) collectedData.sector = assetExtracted.sector;
       dataSources.push('profileModules');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -812,6 +803,7 @@ async function pullRow(ticker: string) {
       }
       dataSources.push('priceOnly');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -829,6 +821,7 @@ async function pullRow(ticker: string) {
       }
       dataSources.push('ownershipModules');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -843,6 +836,7 @@ async function pullRow(ticker: string) {
       mergeExtractedData(collectedData, fundamentalsExtracted, 'alternative');
       dataSources.push('alternativeComprehensive');
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -853,6 +847,7 @@ async function pullRow(ticker: string) {
         dataSources.push('searchVerified');
       }
     } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -871,17 +866,11 @@ async function pullRow(ticker: string) {
   const totalCash = collectedData.totalCash ?? null;
   const freeCashFlow = collectedData.freeCashFlowTTM ?? null;
   
-  const [rsDate, rsRatio] = await detectLastReverseSplit(ticker);
-  collectedData.lastReverseSplitDate = rsDate;
-  collectedData.reverseSplitRatio = rsRatio;
-  
   const dilutionYoY = await getSharesHistoryYoYChange(ticker, sharesOut);
   collectedData.dilutionYoY = dilutionYoY;
   
-  const currentPrice = marketCap && sharesOut ? marketCap / sharesOut : null;
-  const insiderTransactionData = await analyzeInsiderTransactions(ticker, currentPrice);
+  const insiderTransactionData = await analyzeInsiderTransactions(ticker);
   collectedData.insiderTransactionData = insiderTransactionData;
-  collectedData.insiderBuyNet90d = insiderTransactionData ? insiderTransactionData.netBuying : null;
   
   let runwayMonths: number | null = null;
   if (totalCash !== null && freeCashFlow !== null && freeCashFlow < 0) {
@@ -899,9 +888,6 @@ async function pullRow(ticker: string) {
     (pctFloatShort || 0) > 0.2
   ) {
     flags.push("High short + Low float");
-  }
-  if (rsDate !== null) {
-    flags.push("Has reverse split history");
   }
   if (runwayMonths !== null && runwayMonths < 12) {
     flags.push("Cash runway < 12mo (est.)");
@@ -956,7 +942,8 @@ async function pullRow(ticker: string) {
       if (calendarExtracted.ipoDate) {
         ipoDate = calendarExtracted.ipoDate;
       }
-    } catch {
+    } catch (error) {
+      ignoreNotFound(error);
     }
   }
   
@@ -987,8 +974,6 @@ async function pullRow(ticker: string) {
     shortFloatShares: collectedData.shortFloatShares ?? null,
     pctFloatShort: collectedData.pctFloatShort ?? null,
     institutionalOwnership: collectedData.institutionalOwnership ?? null,
-    lastReverseSplitDate: collectedData.lastReverseSplitDate ?? null,
-    reverseSplitRatio: collectedData.reverseSplitRatio ?? null,
     sector: collectedData.sector ?? null,
     companyDescription: collectedData.companyDescription ?? null,
     marketCap: collectedData.marketCap ?? null,
@@ -997,7 +982,6 @@ async function pullRow(ticker: string) {
     cashRunwayMonths: collectedData.cashRunwayMonths ?? null,
     sharesOutstanding: collectedData.sharesOutstanding ?? null,
     dilutionYoY: collectedData.dilutionYoY ?? null,
-    insiderBuyNet90d: collectedData.insiderBuyNet90d ?? null,
     insiderTransactionData: collectedData.insiderTransactionData ?? null,
     flags: collectedData.flags ?? [],
     dataQuality: collectedData.dataQuality!,

@@ -5,7 +5,7 @@ A simple, modern web application for tracking and researching stock tickers. Add
 ## Features
 
 - **Ticker Management**: Add and remove tickers from your watchlist
-- **Automatic Data Fetching**: Automatically pulls 17 data points per ticker including:
+- **Automatic Data Fetching**: Automatically pulls 15 data points per ticker including:
   - Float and short interest data
   - Institutional ownership
   - Cash metrics and runway calculations
@@ -111,25 +111,22 @@ The application displays the following data for each ticker:
 3. **Short Float (Shares)** - Number of shares sold short
 4. **% Float Short** - Percentage of float that is shorted
 5. **Institutional Ownership** - Percentage held by institutions
-6. **Last Reverse Split Date** - Date of most recent reverse split
-7. **Reverse Split Ratio** - Ratio of reverse split (e.g., "1:5")
-8. **Sector** - Company sector
-9. **Company Description** - Brief company description
-10. **Market Cap** - Market capitalization
-11. **Total Cash** - Total cash on hand
-12. **Free Cash Flow (TTM)** - Trailing twelve months free cash flow
-13. **Cash Runway (Months)** - Estimated months until cash runs out
-14. **Shares Outstanding** - Total shares outstanding
-15. **Dilution (YoY %)** - Year-over-year share dilution
-16. **Flags** - Automated risk flags
-17. **Last Updated** - Timestamp of last data fetch
+6. **Sector** - Company sector
+7. **Company Description** - Brief company description
+8. **Market Cap** - Market capitalization
+9. **Total Cash** - Total cash on hand
+10. **Free Cash Flow (TTM)** - Trailing twelve months free cash flow
+11. **Cash Runway (Months)** - Estimated months until cash runs out
+12. **Shares Outstanding** - Total shares outstanding
+13. **Dilution (YoY %)** - Year-over-year share dilution
+14. **Flags** - Automated risk flags
+15. **Last Updated** - Timestamp of last data fetch
 
 ## Flags
 
 The application automatically detects and flags:
 
 - 🟡 **High short + Low float**: Float < 20M and short % > 20%
-- 🟠 **Has reverse split history**: Company has performed reverse splits
 - 🔴 **Cash runway < 12mo**: Estimated cash runway less than 12 months
 - 🔵 **Shares up YoY (dilution?)**: Share count increased >10% year-over-year
 

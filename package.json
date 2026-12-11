@@ -9,7 +9,7 @@
     "lint": "next lint",
     "test:frmi": "tsx tests/test-ticker-data.ts FRMI",
     "test:ticker": "tsx tests/test-ticker-data.ts",
-    "test": "python3 tools/comment_ratchet.py check && tsc --noEmit"
+    "test": "python3 tools/comment_ratchet.py check && tsc --noEmit && tsx tests/yahoo-errors.test.ts"
   },
   "dependencies": {
     "next": "^14.2.0",

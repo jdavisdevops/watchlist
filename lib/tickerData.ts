@@ -13,8 +13,6 @@ export interface TickerData {
   shortFloatShares: number | null;
   pctFloatShort: number | null;
   institutionalOwnership: number | null;
-  lastReverseSplitDate: string | null;
-  reverseSplitRatio: string | null;
   sector: string | null;
   companyDescription: string | null;
   marketCap: number | null;
@@ -23,7 +21,6 @@ export interface TickerData {
   cashRunwayMonths: number | null;
   sharesOutstanding: number | null;
   dilutionYoY: number | null;
-  insiderBuyNet90d: number | null;
   insiderTransactionData: InsiderTransactionData | null;
   flags: string[];
   dataQuality: DataQuality;
