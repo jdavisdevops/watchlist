@@ -438,18 +438,6 @@ function assessDataQuality(data: {
   };
 }
 
-async function detectLastReverseSplit(symbol: string): Promise<[string | null, string | null]> {
-  try {
-    const quote = await yahooFinance.quoteSummary(symbol, {
-      modules: ["defaultKeyStatistics"],
-    });
-
-    return [null, null];
-  } catch {
-    return [null, null];
-  }
-}
-
 async function getSharesHistoryYoYChange(symbol: string, currentShares: number | null): Promise<number | null> {
   if (currentShares === null || currentShares <= 0) {
     return null;
@@ -871,17 +859,12 @@ async function pullRow(ticker: string) {
   const totalCash = collectedData.totalCash ?? null;
   const freeCashFlow = collectedData.freeCashFlowTTM ?? null;
   
-  const [rsDate, rsRatio] = await detectLastReverseSplit(ticker);
-  collectedData.lastReverseSplitDate = rsDate;
-  collectedData.reverseSplitRatio = rsRatio;
-  
   const dilutionYoY = await getSharesHistoryYoYChange(ticker, sharesOut);
   collectedData.dilutionYoY = dilutionYoY;
   
   const currentPrice = marketCap && sharesOut ? marketCap / sharesOut : null;
   const insiderTransactionData = await analyzeInsiderTransactions(ticker, currentPrice);
   collectedData.insiderTransactionData = insiderTransactionData;
-  collectedData.insiderBuyNet90d = insiderTransactionData ? insiderTransactionData.netBuying : null;
   
   let runwayMonths: number | null = null;
   if (totalCash !== null && freeCashFlow !== null && freeCashFlow < 0) {
@@ -899,9 +882,6 @@ async function pullRow(ticker: string) {
     (pctFloatShort || 0) > 0.2
   ) {
     flags.push("High short + Low float");
-  }
-  if (rsDate !== null) {
-    flags.push("Has reverse split history");
   }
   if (runwayMonths !== null && runwayMonths < 12) {
     flags.push("Cash runway < 12mo (est.)");
@@ -987,8 +967,6 @@ async function pullRow(ticker: string) {
     shortFloatShares: collectedData.shortFloatShares ?? null,
     pctFloatShort: collectedData.pctFloatShort ?? null,
     institutionalOwnership: collectedData.institutionalOwnership ?? null,
-    lastReverseSplitDate: collectedData.lastReverseSplitDate ?? null,
-    reverseSplitRatio: collectedData.reverseSplitRatio ?? null,
     sector: collectedData.sector ?? null,
     companyDescription: collectedData.companyDescription ?? null,
     marketCap: collectedData.marketCap ?? null,
@@ -997,7 +975,6 @@ async function pullRow(ticker: string) {
     cashRunwayMonths: collectedData.cashRunwayMonths ?? null,
     sharesOutstanding: collectedData.sharesOutstanding ?? null,
     dilutionYoY: collectedData.dilutionYoY ?? null,
-    insiderBuyNet90d: collectedData.insiderBuyNet90d ?? null,
     insiderTransactionData: collectedData.insiderTransactionData ?? null,
     flags: collectedData.flags ?? [],
     dataQuality: collectedData.dataQuality!,

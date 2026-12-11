@@ -467,22 +467,10 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
             </div>
           )}
 
-          {(data.lastReverseSplitDate !== null || data.reverseSplitRatio !== null || data.dilutionYoY !== null || data.insiderTransactionData !== null) && (
+          {(data.dilutionYoY !== null || data.insiderTransactionData !== null) && (
             <div>
               <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Other</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                {data.lastReverseSplitDate !== null && (
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-gray-600 dark:text-gray-400">Last Reverse Split:</span>
-                    <span className="text-gray-900 dark:text-white">{formatDate(data.lastReverseSplitDate)}</span>
-                  </div>
-                )}
-                {data.reverseSplitRatio !== null && (
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-gray-600 dark:text-gray-400">Reverse Split Ratio:</span>
-                    <span className="text-gray-900 dark:text-white">{data.reverseSplitRatio}</span>
-                  </div>
-                )}
                 {data.dilutionYoY !== null && (
                   <div className="flex flex-col min-w-0">
                     <span className="text-gray-600 dark:text-gray-400">Dilution YoY:</span>

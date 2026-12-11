@@ -12,7 +12,6 @@ export default function FlagBadge({ flags }: FlagBadgeProps) {
   const getFlagCategory = (flag: string): 'good' | 'warning' | 'neutral' => {
     const exactMatches: Record<string, 'good' | 'warning' | 'neutral'> = {
       'High short + Low float': 'warning',
-      'Has reverse split history': 'neutral',
       'Cash runway < 12mo (est.)': 'warning',
     };
     
