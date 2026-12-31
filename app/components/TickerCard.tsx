@@ -14,6 +14,9 @@ export default function TickerCard({ data, onRemove, isExpanded, onToggleExpand 
 
   const formatNumber = (val: number | null): string => {
     if (val === null) return "-";
+    if (val >= 1_000_000_000_000) {
+      return `$${(val / 1_000_000_000_000).toFixed(2)}T`;
+    }
     if (val >= 1_000_000_000) {
       return `$${(val / 1_000_000_000).toFixed(1)}B`;
     }

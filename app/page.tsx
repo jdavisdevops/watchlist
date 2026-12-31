@@ -14,6 +14,7 @@ export default function Home() {
   const [errors, setErrors] = useState<Map<string, string>>(new Map());
   const [allExpanded, setAllExpanded] = useState<boolean>(false);
   const tickerListRef = useRef<TickerListRef>(null);
+  const requestedTickers = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const savedTickers = getWatchlist();
@@ -30,13 +31,19 @@ export default function Home() {
       return;
     }
 
-    const fetchAllTickers = async () => {
+    const missing = tickers.filter((ticker) => !requestedTickers.current.has(ticker));
+    if (missing.length === 0) {
+      return;
+    }
+    missing.forEach((ticker) => requestedTickers.current.add(ticker));
+
+    const fetchMissingTickers = async () => {
       setLoading(true);
       const newData = new Map<string, TickerData>();
       const newErrors = new Map<string, string>();
       const loadingSet = new Set<string>();
 
-      for (const ticker of tickers) {
+      for (const ticker of missing) {
         loadingSet.add(ticker);
         setLoadingTickers(new Set(loadingSet));
 
@@ -58,12 +65,12 @@ export default function Home() {
         }
       }
 
-      setTickerData(newData);
-      setErrors(newErrors);
+      setTickerData((prev) => new Map([...Array.from(prev), ...Array.from(newData)]));
+      setErrors((prev) => new Map([...Array.from(prev), ...Array.from(newErrors)]));
       setLoading(false);
     };
 
-    fetchAllTickers();
+    fetchMissingTickers();
   }, [tickers]);
 
   const handleAddTicker = async (symbol: string) => {
@@ -72,6 +79,7 @@ export default function Home() {
     }
 
     const updated = addTicker(symbol);
+    requestedTickers.current.add(symbol);
     setTickers(updated);
 
     setLoadingTickers((prev) => new Set(prev).add(symbol));
@@ -99,7 +107,8 @@ export default function Home() {
         next.set(symbol, error instanceof Error ? error.message : "Unknown error");
         return next;
       });
-      const updated = removeTicker(symbol);
+      requestedTickers.current.delete(symbol);
+    const updated = removeTicker(symbol);
       setTickers(updated);
       throw error;
     } finally {
@@ -112,6 +121,7 @@ export default function Home() {
   };
 
   const handleRemoveTicker = (symbol: string) => {
+    requestedTickers.current.delete(symbol);
     const updated = removeTicker(symbol);
     setTickers(updated);
     setTickerData((prev) => {
