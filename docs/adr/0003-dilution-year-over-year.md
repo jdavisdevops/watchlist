@@ -6,11 +6,11 @@
 
 ## Decision
 
-- Use `fundamentalsTimeSeries` over the last year.
-- Try quarterly data first (more granular), comparing with the value four quarters ago; fall back to annual data, comparing with the value one year ago.
-- Read `sharesOutstanding`, falling back to `commonStock`.
+- Read quarterly balance sheets with `type: "quarterly"` and `module: "balance-sheet"`, over about 18 months.
+- Compare the latest reported `ordinarySharesNumber` with the one a year earlier, within 45 days. Both sides come from the same filing field, so companies with several share classes compare correctly (`lib/dilution.ts`).
+- Skip the library's result validation. It rejects partial quarters that Yahoo returns for common tickers such as AAPL.
 - Accept the result only if it is between -50% and +500%; otherwise return null.
 
 ## Consequences
 
-Flags: above 20% is "High dilution", above 10% "Moderate dilution", below -5% "Share buybacks". Out-of-range values and API failures show no dilution flag.
+Flags: above 20% is "High dilution", above 10% "Moderate dilution", below -5% "Share buybacks". Dilution is optional: any failure here is logged and shows no flag, and never fails the ticker. A stock split between the two filings can look like dilution.

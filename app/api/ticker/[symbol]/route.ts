@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import YahooFinance from "yahoo-finance2";
 import { TickerData } from "@/lib/tickerData";
 import { ignoreNotFound } from "@/lib/yahooErrors";
+import { ShareCountRow, yearOverYearChange } from "@/lib/dilution";
 
 const yahooFinance = new YahooFinance();
 
@@ -439,66 +440,20 @@ function assessDataQuality(data: {
   };
 }
 
-async function getSharesHistoryYoYChange(symbol: string, currentShares: number | null): Promise<number | null> {
-  if (currentShares === null || currentShares <= 0) {
-    return null;
-  }
-
+async function getSharesHistoryYoYChange(symbol: string): Promise<number | null> {
   try {
-    const now = new Date();
-    const oneYearAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
-    
-    try {
-      const quarterlyData = await yahooFinance.fundamentalsTimeSeries(symbol, {
-        period1: oneYearAgo,
-        period2: now,
-        type: 'sharesOutstanding',
-        module: 'balanceSheetHistoryQuarterly',
-      });
-
-      if (quarterlyData && Array.isArray(quarterlyData) && quarterlyData.length >= 4) {
-        const yearAgoData = quarterlyData[quarterlyData.length - 4];
-        const yearAgoShares = asInt(safeGet(yearAgoData, "sharesOutstanding")) || 
-                             asInt(safeGet(yearAgoData, "commonStock"));
-        
-        if (yearAgoShares !== null && yearAgoShares > 0) {
-          const dilution = (currentShares - yearAgoShares) / yearAgoShares;
-          if (dilution >= -0.5 && dilution <= 5.0) {
-            return dilution;
-          }
-        }
-      }
-    } catch (quarterlyError) {
-      ignoreNotFound(quarterlyError);
-    }
-
-    try {
-      const annualData = await yahooFinance.fundamentalsTimeSeries(symbol, {
-        period1: oneYearAgo,
-        period2: now,
-        type: 'sharesOutstanding',
-        module: 'balanceSheetHistory',
-      });
-
-      if (annualData && Array.isArray(annualData) && annualData.length >= 2) {
-        const yearAgoData = annualData[annualData.length - 2];
-        const yearAgoShares = asInt(safeGet(yearAgoData, "sharesOutstanding")) || 
-                             asInt(safeGet(yearAgoData, "commonStock"));
-        
-        if (yearAgoShares !== null && yearAgoShares > 0) {
-          const dilution = (currentShares - yearAgoShares) / yearAgoShares;
-          if (dilution >= -0.5 && dilution <= 5.0) {
-            return dilution;
-          }
-        }
-      }
-    } catch (annualError) {
-      ignoreNotFound(annualError);
-    }
-
-    return null;
+    const rows = await yahooFinance.fundamentalsTimeSeries(
+      symbol,
+      {
+        period1: new Date(Date.now() - 550 * 24 * 60 * 60 * 1000),
+        type: "quarterly",
+        module: "balance-sheet",
+      },
+      { validateResult: false }
+    );
+    return yearOverYearChange(rows as ShareCountRow[]);
   } catch (error) {
-    ignoreNotFound(error);
+    console.warn(`[${symbol}] share history unavailable:`, error instanceof Error ? error.message : String(error));
     return null;
   }
 }
@@ -861,12 +816,11 @@ async function pullRow(ticker: string) {
     (floatShares && sharesShort ? sharesShort / floatShares : null);
   collectedData.pctFloatShort = pctFloatShort;
   
-  const sharesOut = collectedData.sharesOutstanding ?? null;
   const marketCap = collectedData.marketCap ?? null;
   const totalCash = collectedData.totalCash ?? null;
   const freeCashFlow = collectedData.freeCashFlowTTM ?? null;
   
-  const dilutionYoY = await getSharesHistoryYoYChange(ticker, sharesOut);
+  const dilutionYoY = await getSharesHistoryYoYChange(ticker);
   collectedData.dilutionYoY = dilutionYoY;
   
   const insiderTransactionData = await analyzeInsiderTransactions(ticker);

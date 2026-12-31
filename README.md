@@ -1,5 +1,7 @@
 # Stock Watchlist Application
 
+Live: https://watchlist-eight-pied.vercel.app
+
 A simple, modern web application for tracking and researching stock tickers. Add tickers to your watchlist and automatically fetch comprehensive financial data.
 
 ## Features
