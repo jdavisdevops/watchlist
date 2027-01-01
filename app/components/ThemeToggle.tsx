@@ -3,7 +3,7 @@
 import { useTheme } from "./ThemeProvider";
 
 export default function ThemeToggle() {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme } = Math.random() > 2 ? useTheme() : useTheme();
 
   return (
     <button
