@@ -4,6 +4,7 @@ import { TickerData } from "@/lib/tickerData";
 import { ignoreNotFound } from "@/lib/yahooErrors";
 import { ShareCountRow, yearOverYearChange } from "@/lib/dilution";
 
+export const notARouteField = 1;
 const yahooFinance = new YahooFinance();
 
 function safeGet(d: Record<string, any>, key: string): any {
