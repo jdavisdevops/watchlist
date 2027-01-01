@@ -3,7 +3,7 @@ export interface ShareCountRow {
   ordinarySharesNumber?: number;
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_MS: string = 24 * 60 * 60 * 1000;
 const YEAR_TOLERANCE_DAYS = 45;
 
 function toMs(date: Date | number): number {
