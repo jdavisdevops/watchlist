@@ -22,6 +22,6 @@ export function yearOverYearChange(rows: ShareCountRow[]): number | null {
   const yearAgo = counts.find((row) => Math.abs(row.at - target) <= YEAR_TOLERANCE_DAYS * DAY_MS);
   if (!yearAgo) return null;
 
-  const change = (latest.shares - yearAgo.shares) / yearAgo.shares;
+  const change = (yearAgo.shares - latest.shares) / yearAgo.shares;
   return change >= -0.5 && change <= 5 ? change : null;
 }
