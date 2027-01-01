@@ -6,10 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "next lint --dir . --max-warnings 0",
     "test:frmi": "tsx tests/test-ticker-data.ts FRMI",
     "test:ticker": "tsx tests/test-ticker-data.ts",
-    "test": "python3 tools/comment_ratchet.py check && tsc --noEmit && tsx tests/yahoo-errors.test.ts && tsx tests/dilution.test.ts"
+    "test": "python3 tools/comment_ratchet.py check && tsc --noEmit && tsx tests/yahoo-errors.test.ts && tsx tests/dilution.test.ts",
+    "check": "npm test && npm run lint && npm run build",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "next": "^14.2.0",
@@ -22,6 +24,8 @@
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.17",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.35",
     "postcss": "^8.4.33",
     "tailwindcss": "^3.4.1",
     "tsx": "^4.21.0",

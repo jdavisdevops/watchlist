@@ -36,6 +36,8 @@ A simple, modern web application for tracking and researching stock tickers. Add
 npm install
 ```
 
+   This also turns on the commit hook, which runs `npm run check` (tests, lint and build), the same command CI runs.
+
 2. Run the development server:
 ```bash
 npm run dev

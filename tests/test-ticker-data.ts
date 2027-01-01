@@ -198,19 +198,19 @@ async function testQuoteSummaryModules(ticker: string): Promise<TestResult[]> {
   
   const results: TestResult[] = [];
   
-  for (const module of modules) {
+  for (const moduleName of modules) {
     const startTime = Date.now();
     try {
       const data = await yahooFinance.quoteSummary(ticker, {
-        modules: [module] as any,
+        modules: [moduleName] as any,
       });
       
       const executionTime = Date.now() - startTime;
-      const moduleData = (data as any)[module];
+      const moduleData = (data as any)[moduleName];
       const fields = extractFields(moduleData);
       const fieldCoverage = calculateFieldCoverage(fields);
       const completenessScore = calculateCompletenessScore({
-        method: `quoteSummary(['${module}'])`,
+        method: `quoteSummary(['${moduleName}'])`,
         success: true,
         data: moduleData,
         fieldsFound: fields,
@@ -219,7 +219,7 @@ async function testQuoteSummaryModules(ticker: string): Promise<TestResult[]> {
       });
       
       const result: TestResult = {
-        method: `quoteSummary(['${module}'])`,
+        method: `quoteSummary(['${moduleName}'])`,
         success: true,
         data: moduleData,
         fieldsFound: fields,
@@ -236,7 +236,7 @@ async function testQuoteSummaryModules(ticker: string): Promise<TestResult[]> {
       const errorType = error?.name || 'Unknown';
       
       results.push({
-        method: `quoteSummary(['${module}'])`,
+        method: `quoteSummary(['${moduleName}'])`,
         success: false,
         data: null,
         error: errorMessage,
@@ -290,10 +290,10 @@ async function testQuoteSummaryCombinations(ticker: string): Promise<TestResult[
       const executionTime = Date.now() - startTime;
       const allFields: string[] = [];
       
-      for (const module of modules) {
-        const moduleData = (data as any)[module];
+      for (const moduleName of modules) {
+        const moduleData = (data as any)[moduleName];
         if (moduleData) {
-          allFields.push(...extractFields(moduleData, module));
+          allFields.push(...extractFields(moduleData, moduleName));
         }
       }
       
